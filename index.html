@@ -30,6 +30,18 @@
   #pop .v svg{width:clamp(14px,1.6vw,22px);height:auto}
   #pop .l{font-size:clamp(12px,1.3vw,17px);font-weight:600}
   #minimap{position:fixed;right:20px;bottom:100px;width:168px;height:168px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.8),0 0 0 7px rgba(14,21,28,.35),0 10px 30px rgba(0,0,0,.4)}
+  #minimap{cursor:pointer;touch-action:none}
+  #gl{cursor:grab;touch-action:none}#gl:active{cursor:grabbing}
+  #nav{position:fixed;right:20px;bottom:288px;width:168px;display:grid;grid-template-columns:repeat(3,44px);justify-content:center;gap:7px;transition:opacity .9s}
+  #nav button{width:44px;height:44px;border-radius:13px;border:1px solid rgba(255,255,255,.18);background:rgba(14,21,28,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;display:grid;place-items:center;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  #nav button:hover{background:rgba(40,54,66,.75)}#nav button:active,#nav button.on{background:#e9c46a;color:#1d2a30}
+  #nav button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  #nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  .pre #nav{opacity:0;pointer-events:none}
+  #hint{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);max-width:calc(100vw - 420px);font:14px/1.4 Georgia,serif;text-align:center;background:rgba(14,21,28,.72);border-radius:14px;padding:9px 16px;opacity:0;transition:opacity .6s;pointer-events:none}
+  #hint.on{opacity:1}
+  @media (min-width:701px){#nHome{order:1}#nav [data-h^=turn]{order:2}#nTop{order:3}}
+  @media (min-width:701px) and (max-width:1180px){#bar #track{order:-1;flex-basis:100%}#bar #minimap,body #minimap{bottom:146px}body #nav{bottom:334px}body #hint{bottom:150px}body #caption{bottom:144px}}
   #caption{position:fixed;left:18px;bottom:98px;max-width:min(460px,60vw);background:rgba(14,21,28,.58);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 34px rgba(0,0,0,.3);padding:14px 18px 15px;border-radius:14px;opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s;pointer-events:none}
   #caption.on{opacity:1;transform:none}
   #caption .cy{font-size:15px;font-weight:700;color:#e9c46a;letter-spacing:.5px}
@@ -74,11 +86,13 @@
   #info button{margin-top:8px;font:600 16px 'Cormorant Garamond',serif;padding:6px 18px;border-radius:20px;border:1px solid #fff;background:none;color:#fff;cursor:pointer}
   @media (max-width:700px){
     #minimap{width:104px;height:104px;bottom:152px;right:16px}
+    #nav{right:14px;bottom:266px;width:auto;grid-template-columns:repeat(2,44px);gap:6px}
+    #hint{bottom:auto;top:168px;left:12px;transform:none;max-width:calc(100vw - 134px);text-align:left}
     #polity{left:12px;top:112px;max-width:70vw}
     #polity canvas{width:44px;height:29px}
     #pop{top:auto;bottom:152px;right:auto;left:16px;text-align:left}
     #pop .v{justify-content:flex-start}
-    #caption{left:10px;right:10px;max-width:none;bottom:auto;top:168px}
+    #caption{left:10px;right:120px;max-width:none;bottom:auto;top:168px}
     #year{top:8px}
     #bar{left:8px;right:8px;bottom:8px;padding:8px 10px 10px;gap:6px}
     #bar button{font-size:14px;padding:5px 10px}
@@ -93,14 +107,16 @@
 <div id="polity" class="shadow"><canvas id="emblem" width="128" height="84"></canvas><div><div class="n" id="polName">Samatata</div><div class="s" id="polSub"></div></div></div>
 <div id="year" class="shadow"><div class="y" id="yearNum">600</div><div class="rule"><i id="ruleDot"></i></div><div class="place" id="place">Lalmai–Mainamati</div><div class="bn" id="placeBn">লালমাই–ময়নামতি</div></div>
 <div id="pop" class="shadow"><div class="v"><svg viewBox="0 0 20 44" fill="#fff"><circle cx="10" cy="5" r="5"/><path d="M3 13h14v15h-3v16H6V28H3z"/></svg><span id="popNum">~ 150</span></div><div class="l" id="popLbl">Mainamati area population (estimate)</div></div>
-<canvas id="minimap" width="360" height="360"></canvas>
+<canvas id="minimap" width="360" height="360" title="Click to go there"></canvas>
+<div id="nav" role="group" aria-label="Move the camera"><button data-h="zoom:-1" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button data-h="zoom:1" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button data-h="turn:-1" aria-label="Turn left" title="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v5h5M4.6 10A8 8 0 1 1 5 15"/></svg></button><button data-h="turn:1" aria-label="Turn right" title="Turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v5h-5M19.400 10A8 8 0 1 0 19 15"/></svg></button><button id="nTop" aria-label="View from above" title="View from above"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button><button id="nHome" aria-label="Back to the city" title="Back to the city"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button></div>
+<div id="hint" role="status"></div>
 <div id="caption"><div class="cy" id="capY"></div><div class="ct" id="capT"></div><div class="cx" id="capX"></div></div>
 
 <div id="bar">
   <button id="play" title="Play / pause (space)">▶</button>
   <div id="track"><div id="ticks"></div><input type="range" id="scrub" min="0" max="126" step="0.01" value="0"></div>
   <div id="speed"><button data-s="0.5">½×</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button></div>
-  <button id="camBtn" class="on" title="Cinematic camera. Drag the scene to look around yourself.">Auto camera</button>
+  <button id="camBtn" class="on" title="Cinematic camera. Drag the scene to move around yourself.">Auto camera</button>
   <div id="light" role="group" aria-label="Time of day"><button data-l="0" class="on" aria-pressed="true">Day</button><button data-l="1" aria-pressed="false">Evening</button><button data-l="2" aria-pressed="false">Night</button></div>
   <button id="lblBtn" class="on">Labels</button>
   <button id="infoBtn">About</button>
@@ -109,7 +125,7 @@
 <div id="intro"><div class="box shadow">
   <h1>Cumilla</h1>
   <h2>কুমিল্লা · ১৪০০ বছরের গল্প</h2>
-  <p>A 3D timelapse from the forested Lalmai–Mainamati hills of the 7th century to today's city of nearly half a million people. See it by day, in the evening or lit up at night. Drag to look around, scroll to zoom, and use the timeline to jump to any year.</p>
+  <p>A 3D timelapse from the forested Lalmai–Mainamati hills of the 7th century to today's city of nearly half a million people. See it by day, in the evening or lit up at night. Drag to move around, zoom in on any street, and use the timeline to jump to any year.</p>
   <button id="startBtn" disabled>Building the map…</button>
 </div></div>
 
@@ -125,6 +141,7 @@
     <li><a href="https://en.wikipedia.org/wiki/Shah_Shuja_Mosque" target="_blank" rel="noopener">Shah Shuja Mosque – Wikipedia</a></li>
     <li><a href="https://en.wikipedia.org/wiki/Comilla_District" target="_blank" rel="noopener">Comilla District – Wikipedia</a></li>
   </ul>
+  <p><b>Getting around:</b> drag (or one finger) moves the map. Scroll or pinch zooms. Right-drag or two fingers turn the view. Click a place name or the small map to fly there, or double-click any spot. Keys: arrows or WASD move, Q and E turn, + and − zoom. The house button brings you back to the city.</p>
   <p>Inspired by 3D city-growth timelapses such as "Copenhagen – 3D Timelapse".</p>
   <button id="infoClose">Close</button>
 </div></div>
@@ -139,7 +156,7 @@ setTimeout(function(){if(!window.__started)__fail('Still loading… check your c
 </script>
 <script type="module">
 import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {MapControls} from 'three/addons/controls/MapControls.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
@@ -223,8 +240,8 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 renderer.toneMapping=THREE.NoToneMapping; // tone mapping happens in the final grading pass
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(38,1,.5,900);
-const controls=new OrbitControls(camera,canvas);
-controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.485;controls.minDistance=5;controls.maxDistance=105;
+const controls=new MapControls(camera,canvas); // drag moves the map, right-drag or two fingers turn it
+controls.enableDamping=true;controls.dampingFactor=.09;controls.maxPolarAngle=Math.PI*.46;controls.minDistance=5;controls.maxDistance=95;controls.zoomToCursor=true;controls.rotateSpeed=.6;controls.zoomSpeed=1.1;
 const hemi=new THREE.HemisphereLight(0xffffff,0x4a5a30,1);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(HIGH?4096:2048,HIGH?4096:2048);
 sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);scene.add(sun.target);
@@ -957,19 +974,69 @@ function drawMinimap(t,target){const c=mx;c.save();c.clearRect(0,0,360,360);c.be
 
 /* ================= camera director ================= */
 const target=new THREE.Vector3(),want=new THREE.Vector3();let az=.75,el=.34,wantEl=.34,dist=26,autoCam=true,evFocus=null,ringT=-1;
-function baseFocus(y){const k=smooth(1250,1470,y);const cityN=Math.min(1,popAt(Math.max(y,1300))/440000);
-  want.set(lerp(LM.shalban.x+1,CEN.x-1,k),0,lerp(LM.shalban.z-1,CEN.z-1.5,k));
-  return lerp(34,24+30*Math.sqrt(cityN),k);}
-controls.addEventListener('start',()=>{if(autoCam){autoCam=false;$('camBtn').classList.remove('on');}});
+function baseFocus(y){const cityN=Math.min(1,popAt(Math.max(y,1300))/440000);want.set(HOME.x,0,HOME.z);return 28+22*Math.sqrt(cityN);}
+/* ================= getting around ================= */
+const HOME={x:CEN.x-1,z:CEN.z-1.5},LIMIT=72;
+const hold={zoom:0,turn:0,px:0,pz:0},keys=new Set();let fly=null;
+const sph=new THREE.Spherical(),off=new THREE.Vector3(),ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
+function manual(){if(autoCam){autoCam=false;$('camBtn').classList.remove('on');}}
+function flyTo(o){manual();fly=o;}
+function overview(){return camera.aspect<1?56:46;}
+// Moves the free camera: held buttons, keys, flights, and limits so you can't get lost or go underground.
+function steer(dt){
+  const T=controls.target;off.copy(camera.position).sub(T);sph.setFromVector3(off);
+  const K=(...a)=>a.some(k=>keys.has(k))?1:0;
+  const zoom=hold.zoom+K('Minus','NumpadSubtract')-K('Equal','NumpadAdd'),turn=hold.turn+K('KeyE')-K('KeyQ');
+  const fx=K('ArrowRight','KeyD')-K('ArrowLeft','KeyA'),fz=K('ArrowUp','KeyW')-K('ArrowDown','KeyS');
+  if(zoom||turn||fx||fz)fly=null;
+  sph.radius*=Math.exp(zoom*dt*1.3);sph.theta+=turn*dt*1.2;
+  if(fx||fz){const s=sph.radius*dt*.65,c=Math.cos(sph.theta),n=Math.sin(sph.theta);T.x+=(fx*c-fz*n)*s;T.z+=(-fx*n-fz*c)*s;}
+  if(fly){const k=1-Math.exp(-dt*3.6);let left=0;
+    if(fly.x!==undefined){T.x=lerp(T.x,fly.x,k);T.z=lerp(T.z,fly.z,k);left+=Math.hypot(T.x-fly.x,T.z-fly.z);}
+    if(fly.dist){sph.radius=lerp(sph.radius,fly.dist,k);left+=Math.abs(sph.radius-fly.dist);}
+    if(fly.phi){sph.phi=lerp(sph.phi,fly.phi,k);left+=Math.abs(sph.phi-fly.phi)*20;}
+    if(left<.05)fly=null;}
+  T.x=clamp(T.x,-LIMIT,LIMIT);T.z=clamp(T.z,-LIMIT,LIMIT);T.y=lerp(T.y,Math.max(0,height(T.x,T.z)),1-Math.exp(-dt*5));
+  sph.radius=clamp(sph.radius,controls.minDistance,controls.maxDistance);sph.phi=clamp(sph.phi,.02,controls.maxPolarAngle);
+  camera.position.copy(T).add(off.setFromSpherical(sph));controls.update();
+  const g=height(camera.position.x,camera.position.z)+1;if(camera.position.y<g){camera.position.y=g;camera.lookAt(T);}
+  $('nTop').classList.toggle('on',sph.phi<.35);
+}
+controls.addEventListener('start',()=>{fly=null;manual();});
+document.querySelectorAll('#nav [data-h]').forEach(b=>{const [k,v]=b.dataset.h.split(':');const stop=()=>{hold[k]=0;};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);manual();hold[k]=+v;});
+  for(const n of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,stop);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  b.addEventListener('click',e=>{if(e.detail===0){manual();hold[k]=+v;setTimeout(stop,260);}});}); // Enter key on a focused button
+$('nHome').onclick=()=>flyTo({x:HOME.x,z:HOME.z,dist:overview(),phi:1.1});
+$('nTop').onclick=()=>{manual();sph.setFromVector3(off.copy(camera.position).sub(controls.target));fly={phi:sph.phi<.35?1.1:.03};};
+const NAVKEYS=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','Equal','Minus','NumpadAdd','NumpadSubtract'];
+addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.ctrlKey||e.metaKey||e.altKey||!NAVKEYS.includes(e.code))return;e.preventDefault();manual();keys.add(e.code);});
+addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>{keys.clear();hold.zoom=hold.turn=0;});
+// one tap on a place name flies there; a double tap anywhere flies to that spot
+let down=null,lastTap=null,fingers=0;
+canvas.addEventListener('pointerdown',e=>{fingers++;down=fingers===1?{x:e.clientX,y:e.clientY,t:performance.now()}:null;});
+addEventListener('pointercancel',()=>{fingers=0;down=null;});
+addEventListener('pointerup',e=>{fingers=Math.max(0,fingers-1);const d=down;down=null;if(!d||e.target!==canvas||performance.now()-d.t>400||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)return;
+  const x=e.clientX,y=e.clientY,L=labels.find(l=>l.el.style.opacity==='1'&&l.box&&x>l.box[0]-4&&x<l.box[1]+4&&y>l.box[2]-36&&y<l.box[2]+6);
+  if(L){flyTo({x:L.pos.x,z:L.pos.z,dist:15,phi:1.08});lastTap=null;return;}
+  const now=performance.now();if(lastTap&&now-lastTap.t<380&&Math.hypot(x-lastTap.x,y-lastTap.y)<30){lastTap=null;
+    ray.setFromCamera(ptr.set(x/innerWidth*2-1,1-y/innerHeight*2),camera);const o=ray.ray.origin,r=ray.ray.direction;if(r.y<-.01){const t=(.2-o.y)/r.y;flyTo({x:clamp(o.x+r.x*t,-LIMIT,LIMIT),z:clamp(o.z+r.z*t,-LIMIT,LIMIT),dist:Math.max(9,camera.position.distanceTo(controls.target)*.55)});}}
+  else lastTap={x,y,t:now};});
+// the small map: tap or drag to travel
+function mapGo(e){const r=mm.getBoundingClientRect();const u=(e.clientX-r.left)/r.width,w=(e.clientY-r.top)/r.height;flyTo({x:clamp(MMC.x-MMC.half+u*2*MMC.half,-LIMIT,LIMIT),z:clamp(MMC.z-MMC.half+w*2*MMC.half,-LIMIT,LIMIT)});}
+mm.addEventListener('pointerdown',e=>{mm.setPointerCapture(e.pointerId);mapGo(e);});mm.addEventListener('pointermove',e=>{if(e.buttons)mapGo(e);});
+function showHint(){const h=$('hint');h.textContent=COARSE?'One finger moves the map · Two fingers zoom and turn · Tap a place name to visit it':'Drag to move · Scroll to zoom · Right-drag to turn · Click a place name to visit it';h.classList.add('on');const hide=()=>h.classList.remove('on');setTimeout(hide,9000);}
 
 /* ================= main loop ================= */
-let simT=0,playing=false,speed=1,lastY=-1,nextEv=0,frame=0,capTimer=0;
-const HUD=['year','pop','polity','minimap'].map($);let hudBox=null,last=performance.now(),time=0;const lx=new THREE.Vector3(),ly=new THREE.Vector3(),v=new THREE.Vector3();
+let rewind=0,simT=0,playing=false,speed=1,lastY=-1,nextEv=0,frame=0,capTimer=0;
+const HUD=['year','pop','polity','minimap','nav'].map($);let hudBox=null,last=performance.now(),time=0;const lx=new THREE.Vector3(),ly=new THREE.Vector3(),v=new THREE.Vector3();
 function showCaption(e){$('capY').textContent=e.c;$('capT').textContent=e.t;$('capX').textContent=e.x;$('caption').classList.add('on');clearTimeout(capTimer);capTimer=setTimeout(()=>$('caption').classList.remove('on'),6500/Math.sqrt(speed));
   const p=evPos(e.at);evFocus={x:p.x,z:p.z,until:performance.now()+5200/Math.sqrt(speed)};
   ring.position.set(p.x,Math.max(height(p.x,p.z),0)+.3,p.z);ringT=0;}
 function resetEvents(){const y=yearAt(simT);nextEv=EV.findIndex(e=>e.y>y+.01);if(nextEv<0)nextEv=EV.length;}
 function frameUpdate(dt){
+  if(rewind>0){rewind=Math.max(0,rewind-dt/1.8);simT=TOTAL*rewind*rewind;$('scrub').value=simT;if(!rewind){resetEvents();setPlaying(true);showHint();}}
   if(playing){simT+=dt*speed;if(simT>=TOTAL){simT=TOTAL;setPlaying(false);}$('scrub').value=simT;}
   const y=yearAt(simT),span=Math.max(1.2,ypsAt(Math.min(simT,TOTAL-2.01))*.7);
   if(y!==lastY){updateBuildings(y,span);updateTrees(y,span);updatePonds(y,span);updateRoads(y);updateLandmarks(y,span);updateHUD(y);lastY=y;U.uYear.value=y;U.uFields.value=smooth(650,1500,y)*.75+.25;}
@@ -984,7 +1051,7 @@ function frameUpdate(dt){
   want.y=Math.max(0,height(want.x,want.z));
   if(autoCam){const k=1-Math.exp(-dt*1.1);target.lerp(want,k);dist=lerp(dist,wd,k);az+=CALM?0:dt*(playing?.05:.018);el=lerp(el,wantEl,k*.6);
     camera.position.set(target.x+dist*Math.cos(el)*Math.sin(az),target.y+dist*Math.sin(el),target.z+dist*Math.cos(el)*Math.cos(az));camera.position.y=Math.max(camera.position.y,height(camera.position.x,camera.position.z)+1.4);camera.lookAt(target);controls.target.copy(target);}
-  else{controls.update();target.copy(controls.target);}
+  else{steer(dt);target.copy(controls.target);}
   const ct=controls.target,ex=Math.ceil(Math.max(18,camera.position.distanceTo(ct)*.95)/4)*4,sc=sun.shadow.camera;
   // keep the shadow map locked to its own pixels so edges don't crawl as the camera moves
   lx.crossVectors(UP,sunDir).normalize();ly.crossVectors(sunDir,lx);const px=2*ex/sun.shadow.mapSize.x,a=lx.dot(ct),b=ly.dot(ct);
@@ -1007,11 +1074,11 @@ function loop(){const now=performance.now(),raw=(now-last)/1000;last=now;watchSp
 
 /* ================= UI ================= */
 function setPlaying(p){playing=p;$('play').textContent=p?'❚❚':'▶';if(p&&simT>=TOTAL){simT=0;lastY=-1;resetEvents();}}
-$('play').onclick=()=>setPlaying(!playing);
+$('play').onclick=()=>{rewind=0;setPlaying(!playing);};
 addEventListener('keydown',e=>{if(e.code==='Space'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON'){e.preventDefault();setPlaying(!playing);}});
-$('scrub').addEventListener('input',e=>{simT=+e.target.value;resetEvents();$('caption').classList.remove('on');evFocus=null;});
+$('scrub').addEventListener('input',e=>{rewind=0;simT=+e.target.value;resetEvents();$('caption').classList.remove('on');evFocus=null;});
 document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',x===b));});
-$('camBtn').onclick=()=>{autoCam=!autoCam;$('camBtn').classList.toggle('on',autoCam);
+$('camBtn').onclick=()=>{fly=null;autoCam=!autoCam;$('camBtn').classList.toggle('on',autoCam);
   if(autoCam){const d=camera.position.clone().sub(controls.target);dist=d.length();el=clamp(Math.asin(d.y/dist),.25,1.2);az=Math.atan2(d.x,d.z);target.copy(controls.target);}};
 document.querySelectorAll('#light button').forEach(b=>b.onclick=()=>{lightMode=+b.dataset.l;document.querySelectorAll('#light button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});});
 $('lblBtn').onclick=()=>$('lblBtn').classList.toggle('on');
@@ -1024,11 +1091,11 @@ function buildTicks(){const tk=$('ticks');const marks=[[600,'600'],[1000,'1000']
 /* ================= boot ================= */
 function boot(){
   buildTerrain();buildRoads();buildPonds();buildLots();buildUrbanMap();buildLandmarks();buildTrees();buildLife();buildLabels();buildMinimapBase();buildTicks();
-  const y=yearAt(0);want.set(0,0,0);dist=baseFocus(y);target.copy(want);target.y=height(target.x,target.z);target.set(LM.shalban.x+1,0,LM.shalban.z-1);
+  simT=QS.has('still')?0:TK[TK.length-1][0];$('scrub').value=simT;dist=baseFocus(yearAt(simT));target.copy(want);target.set(HOME.x,0,HOME.z);
   resetEvents();if(!QS.has('still'))loop();
   const sb=$('startBtn');sb.disabled=false;sb.textContent='▶  Play';
-  sb.onclick=()=>{$('intro').style.display='none';document.body.classList.remove('pre');hudBox=null;setPlaying(true);};
-  window.__cumilla={lots:lots.length,trees:trees.length,ponds:ponds.length,seek:s=>{simT=s;$('scrub').value=s;resetEvents();},yearAt};
+  sb.onclick=()=>{$('intro').style.display='none';document.body.classList.remove('pre');hudBox=null;if(CALM){simT=0;resetEvents();setPlaying(true);showHint();}else rewind=1;};
+  window.__cumilla={lots:lots.length,trees:trees.length,ponds:ponds.length,seek:s=>{rewind=0;simT=s;$('scrub').value=s;resetEvents();},yearAt,cam:()=>[controls.target.x,controls.target.z,camera.position.distanceTo(controls.target),controls.getPolarAngle(),controls.getAzimuthalAngle(),autoCam]};
   if(QS.has('still'))window.__cumilla.shot=o=>{autoCam=false;simT=o.s;$('scrub').value=o.s;lightMode=o.light||0;frameUpdate(.05);lightQ=lightMode;
     const e=o.el||.4,d=o.dist||30,A=o.az||.75;controls.target.set(o.x===undefined?CEN.x-1:o.x,0,o.z===undefined?CEN.z-1.5:o.z);camera.position.set(controls.target.x+d*Math.cos(e)*Math.sin(A),d*Math.sin(e),controls.target.z+d*Math.cos(e)*Math.cos(A));frameUpdate(.016);composer.render();return renderer.info.render;};
 }
