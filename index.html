@@ -50,8 +50,9 @@
   #ticks{position:absolute;left:8px;right:8px;top:0;bottom:0;pointer-events:none}
   #ticks span{position:absolute;top:22px;width:1px;height:7px;background:rgba(255,255,255,.55)}
   #ticks b{position:absolute;top:-1px;font-size:11px;font-weight:600;transform:translateX(-50%);opacity:.8;white-space:nowrap}
-  #speed{display:flex;gap:4px}
+  #speed,#light{display:flex;gap:4px}
   #speed button{padding:5px 9px}
+  #light button{padding:5px 11px}
   #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
   .lbl{position:absolute;transform:translate(-50%,-100%);font-size:14px;font-weight:700;white-space:nowrap;padding-bottom:12px;transition:opacity .4s}
   .lbl::after{content:"";position:absolute;left:50%;bottom:0;width:2px;height:10px;background:#fff;transform:translateX(-50%);box-shadow:0 0 3px rgba(0,0,0,.6)}
@@ -100,7 +101,7 @@
   <div id="track"><div id="ticks"></div><input type="range" id="scrub" min="0" max="126" step="0.01" value="0"></div>
   <div id="speed"><button data-s="0.5">½×</button><button data-s="1" class="on">1×</button><button data-s="2">2×</button><button data-s="4">4×</button></div>
   <button id="camBtn" class="on" title="Cinematic camera. Drag the scene to look around yourself.">Auto camera</button>
-  <button id="lightBtn" class="on" title="Change the time of day"><span id="lightTxt">Auto light</span></button>
+  <div id="light" role="group" aria-label="Time of day"><button data-l="0" class="on" aria-pressed="true">Day</button><button data-l="1" aria-pressed="false">Evening</button><button data-l="2" aria-pressed="false">Night</button></div>
   <button id="lblBtn" class="on">Labels</button>
   <button id="infoBtn">About</button>
 </div>
@@ -108,7 +109,7 @@
 <div id="intro"><div class="box shadow">
   <h1>Cumilla</h1>
   <h2>কুমিল্লা · ১৪০০ বছরের গল্প</h2>
-  <p>A 3D timelapse from the forested Lalmai–Mainamati hills of the 7th century to today's city of nearly half a million people. Watch the light move from dawn mist to a city lit up at night. Drag to look around, scroll to zoom, and use the timeline to jump to any year.</p>
+  <p>A 3D timelapse from the forested Lalmai–Mainamati hills of the 7th century to today's city of nearly half a million people. See it by day, in the evening or lit up at night. Drag to look around, scroll to zoom, and use the timeline to jump to any year.</p>
   <button id="startBtn" disabled>Building the map…</button>
 </div></div>
 
@@ -242,9 +243,9 @@ function noiseTexture(){
 }
 const U={uTime:{value:0},uYear:{value:600},uLight:{value:new THREE.Vector3(0,1,0)},uDisc:{value:new THREE.Vector3(0,1,0)},
   uTop:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uGlow:{value:new THREE.Color()},uSunC:{value:new THREE.Color()},
-  uNight:{value:0},uFog:{value:.008},uMist:{value:0},uClouds:{value:.3},uFields:{value:0},uNoise:{value:noiseTexture()},uHeight:{value:null},uUrban:{value:null}};
+  uNight:{value:0},uFog:{value:.008},uFields:{value:0},uNoise:{value:noiseTexture()},uHeight:{value:null},uUrban:{value:null}};
 const GLSL=`
-uniform float uTime,uYear,uNight,uFog,uMist,uClouds,uFields;
+uniform float uTime,uYear,uNight,uFog,uFields;
 uniform vec3 uLight,uDisc,uTop,uHor,uGlow,uSunC;
 uniform sampler2D uNoise,uHeight,uUrban;
 varying vec3 vWP;varying vec3 vWN;
@@ -252,14 +253,10 @@ vec3 S(float r,float g,float b){return pow(vec3(r,g,b),vec3(2.2));}
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 skyCol(vec3 d){float h=max(d.y,0.);vec3 c=mix(uHor,uTop,1.-exp(-h*5.2));float s=max(dot(d,uDisc),0.);return c+uGlow*(pow(s,5.)*.3+pow(s,40.)*.5);}
 vec3 haze(vec3 c){vec3 v=vWP-cameraPosition;float D=length(v);vec3 d=v/D;
-  float f=1.-exp(-pow(D*uFog,2.2));
-  float n=texture2D(uNoise,vWP.xz*.011+vec2(uTime*.0035,uTime*.001)).r;
-  float m=uMist*smoothstep(12.,60.,D)*exp(-max(vWP.y,0.)*1.25)*smoothstep(.25,.75,n)*1.3;
-  f=1.-(1.-f)*(1.-clamp(m,0.,.88));
+  float f=max(1.-exp(-pow(D*uFog,2.2)),smoothstep(95.,260.,D)*step(94.,max(abs(vWP.x),abs(vWP.z)))); // the land itself stays clear; only the far edge melts into the sky
   return mix(c,skyCol(normalize(vec3(d.x,.025,d.z))),f);}
-float cloudShade(){float n=texture2D(uNoise,vWP.xz*.0085+vec2(uTime*.0022,uTime*.0012)).r;return 1.-uClouds*smoothstep(.48,.66,n);}
 `;
-// Every built-in material goes through here so haze, cloud shadows and night light match across the scene.
+// Every built-in material goes through here so haze and night light match across the scene.
 function patch(m,key,o){o=o||{};
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,U,o.uniforms||{});
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uTime;varying vec3 vWP;varying vec3 vWN;\n'+(o.vp||''))
@@ -271,7 +268,7 @@ function patch(m,key,o){o=o||{};
         #endif
         vWP=(modelMatrix*w).xyz;vWN=normalize(mat3(modelMatrix)*n);}`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+GLSL+(o.fp||''))
-      .replace('#include <color_fragment>','#include <color_fragment>\n'+(o.f||'')+'\ndiffuseColor.rgb*=cloudShade();')
+      .replace('#include <color_fragment>','#include <color_fragment>\n'+(o.f||'')+'\n')
       .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n'+(o.e||''))
       .replace('#include <opaque_fragment>','#include <opaque_fragment>\ngl_FragColor.rgb=haze(gl_FragColor.rgb);');};
   m.customProgramCacheKey=()=>'p-'+key;return m;}
@@ -283,7 +280,7 @@ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(600,48,24),new THREE.Shade
   fragmentShader:GLSL+`varying vec3 vD;void main(){vec3 d=normalize(vD);vec3 c=skyCol(normalize(vec3(d.x,max(d.y,.025),d.z)));
     float s=dot(d,uDisc);c+=uSunC*smoothstep(.9994,.9998,s)*8.*(1.-uNight);
     if(d.y>.01){vec2 p=d.xz/(d.y+.16);float n=texture2D(uNoise,p*.09+uTime*.0012).r*.62+texture2D(uNoise,p*.27-uTime*.0008).g*.38;
-      float k=smoothstep(.5,.72,n)*smoothstep(.01,.14,d.y);
+      float k=smoothstep(.56,.76,n)*smoothstep(.06,.25,d.y);
       vec3 cl=mix(uHor*1.05,uSunC*.55+uTop*.35,.45)+uGlow*pow(max(s,0.),4.)*.6;c=mix(c,cl,k*.75*(1.-uNight*.6));
       vec2 g=floor(d.xz/(d.y+.5)*190.);float st=h21(g);vec2 fp=fract(d.xz/(d.y+.5)*190.)-.5;
       c+=vec3(.9,.95,1.)*step(.992,st)*smoothstep(.28,.05,length(fp))*(.6+.4*sin(uTime*2.+st*900.))*uNight*(1.-k)*smoothstep(.02,.2,d.y);
@@ -292,57 +289,50 @@ const skyDome=new THREE.Mesh(new THREE.SphereGeometry(600,48,24),new THREE.Shade
 skyDome.frustumCulled=false;skyDome.renderOrder=-10;scene.add(skyDome);
 
 /* ================= time of day ================= */
-// q runs 0 dawn, 1 midday, 2 golden hour, 3 night. In Auto it follows the story, ending on the lit-up city.
+// q runs 0 day, 1 evening, 2 night; the three buttons glide between them.
 const LOOK=[
- {el:.24,disc:.15,az:1.9,sun:[1,.7,.45],si:3.0,sky:[.62,.70,.86],gr:[.38,.36,.28],hi:1.25,top:[.30,.50,.80],hor:[.98,.82,.68],glow:[1,.6,.3],fog:.0092,mist:.85,night:0,exp:1.02,cl:.12},
- {el:.86,disc:.86,az:1.15,sun:[1,.95,.85],si:3.7,sky:[.68,.80,.95],gr:[.42,.45,.28],hi:1.35,top:[.20,.44,.78],hor:[.74,.88,.97],glow:[.4,.33,.2],fog:.0060,mist:.08,night:0,exp:1.06,cl:.42},
- {el:.30,disc:.17,az:.35,sun:[1,.64,.34],si:4.0,sky:[.66,.64,.80],gr:[.45,.36,.26],hi:1.15,top:[.30,.40,.66],hor:[1,.76,.54],glow:[.72,.33,.12],fog:.0080,mist:.35,night:.12,exp:1.0,cl:.2},
- {el:.62,disc:-.12,az:-.3,sun:[.55,.68,1],si:.42,sky:[.25,.36,.66],gr:[.15,.15,.22],hi:.5,top:[.03,.06,.17],hor:[.13,.19,.36],glow:[.62,.34,.26],fog:.0070,mist:.25,night:1,exp:1.0,cl:.15}
+ {el:.86,disc:.86,az:1.15,sun:[1,.96,.88],si:3.5,sky:[.70,.82,.97],gr:[.42,.45,.28],hi:1.4,top:[.10,.38,.82],hor:[.55,.79,1],glow:[.25,.22,.16],fog:.0030,night:0,exp:1.0},
+ {el:.34,disc:.17,az:.35,sun:[1,.68,.40],si:4.2,sky:[.68,.68,.84],gr:[.46,.38,.28],hi:1.35,top:[.24,.36,.66],hor:[1,.72,.48],glow:[.5,.22,.08],fog:.0032,night:.1,exp:1.06},
+ {el:.62,disc:-.12,az:-.3,sun:[.55,.68,1],si:.95,sky:[.34,.44,.74],gr:[.20,.20,.27],hi:.95,top:[.03,.06,.17],hor:[.13,.19,.36],glow:[.45,.24,.18],fog:.0034,night:1,exp:1.15}
 ];
-const QK=[[0,0],[7,.2],[14,.85],[30,1],[41,1.2],[48,2],[56,1.08],[70,1],[80,1.85],[88,2],[94,1],[107,1.06],[115,2],[121,2.96],[126,2.96]];
-const LIGHTS=[['Auto light',null],['Dawn',0],['Midday',1],['Sunset',2],['Night',3]];
 let lightMode=0,lightQ=0,exposure=1;
-function qAuto(s){for(let i=1;i<QK.length;i++)if(s<=QK[i][0]){const a=QK[i-1],b=QK[i];return lerp(a[1],b[1],smooth(0,1,(s-a[0])/(b[0]-a[0])));}return QK[QK.length-1][1];}
 const sunDir=new THREE.Vector3(),cA=new THREE.Color(),cB=new THREE.Color();
 function mixCol(out,a,b,t){srgb(cA,a[0],a[1],a[2]);srgb(cB,b[0],b[1],b[2]);out.copy(cA).lerp(cB,t);}
 function dirOf(v,el,az){return v.set(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));}
-function applyLook(q){const i=Math.min(2,Math.floor(q)),t=clamp(q-i,0,1),a=LOOK[i],b=LOOK[i+1],m=k=>lerp(a[k],b[k],t);
+function applyLook(q){const i=Math.min(1,Math.floor(q)),t=clamp(q-i,0,1),a=LOOK[i],b=LOOK[i+1],m=k=>lerp(a[k],b[k],t);
   dirOf(sunDir,m('el'),m('az'));dirOf(U.uDisc.value,m('disc'),m('az')+Math.PI*0);U.uLight.value.copy(sunDir);
   mixCol(sun.color,a.sun,b.sun,t);U.uSunC.value.copy(sun.color).multiplyScalar(Math.min(1,m('si')/3));sun.intensity=m('si');
   mixCol(hemi.color,a.sky,b.sky,t);mixCol(hemi.groundColor,a.gr,b.gr,t);hemi.intensity=m('hi');
   mixCol(U.uTop.value,a.top,b.top,t);mixCol(U.uHor.value,a.hor,b.hor,t);U.uHor.value.multiplyScalar(1.35);mixCol(U.uGlow.value,a.glow,b.glow,t);
-  U.uFog.value=m('fog');U.uMist.value=m('mist');U.uClouds.value=m('cl');U.uNight.value=i===2?smooth(.15,.8,t)*.88+.12*(1-smooth(.15,.8,t))+.12*smooth(.8,1,t):m('night');exposure=m('exp');}
+  U.uFog.value=m('fog');U.uNight.value=i===1?lerp(.1,1,smooth(.15,.9,t)):m('night');exposure=m('exp');}
 
 /* ================= post-processing ================= */
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:HIGH?4:2}));
 composer.addPass(new RenderPass(scene,camera));
 const bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.42,.55,.95);composer.addPass(bloom);
-const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uExp:{value:1},uBlur:{value:HIGH?1:0},uAsp:{value:1},uT:{value:0}},
+const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uExp:{value:1},uT:{value:0}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform sampler2D tDiffuse;uniform float uExp,uBlur,uAsp,uT;varying vec2 vUv;
+  fragmentShader:`uniform sampler2D tDiffuse;uniform float uExp,uT;varying vec2 vUv;
   vec3 aces(vec3 c){c=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*c;c=(c*(c+.0245786)-.000090537)/(c*(.983729*c+.432951)+.238081);
     return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*c,0.,1.);}
   void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;
-    float b=smoothstep(.2,.55,abs(vUv.y-.47))*uBlur; // soft top and bottom, like a photographed model
-    if(b>.02){float w=1.;for(int i=1;i<14;i++){float a=float(i)*2.39996,r=sqrt(float(i)/14.)*b*.0065;c+=min(texture2D(tDiffuse,vUv+vec2(cos(a)/uAsp,sin(a))*r).rgb,vec3(6.));w+=1.;}c/=w;}
     c=aces(c*uExp/.6);
     float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.12);
     c=mix(c*vec3(.96,.99,1.06),c*vec3(1.03,1.,.965),smoothstep(0.,.7,l));
-    vec2 v=vUv-.5;c*=1.-dot(v,v)*.5;
+    vec2 v=vUv-.5;c*=1.-dot(v,v)*.3;
     c=mix(12.92*c,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));
     c+=(fract(sin(dot(gl_FragCoord.xy+uT,vec2(12.9898,78.233)))*43758.5453)-.5)/200.;
     gl_FragColor=vec4(c,1.);}`});composer.addPass(grade);
 function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(pixelRatio);renderer.setSize(w,h,false);composer.setPixelRatio(pixelRatio);composer.setSize(w,h);
-  bloom.setSize(w*pixelRatio*.5,h*pixelRatio*.5);camera.aspect=w/h;camera.fov=w<h?52:38;camera.updateProjectionMatrix();grade.uniforms.uAsp.value=w/h;}
+  bloom.setSize(w*pixelRatio*.5,h*pixelRatio*.5);camera.aspect=w/h;camera.fov=w<h?52:38;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
 // If the device can't keep up, step the quality down rather than stutter.
 let slowT=0,slowN=0,slowLevel=0;
 function watchSpeed(dt){if(QS.get('q')||document.hidden||dt>.25)return;slowT+=dt;slowN++;if(slowT<2.5)return;const avg=slowT/slowN;slowT=slowN=0;
-  if(avg<.03||slowLevel>4)return;slowLevel++;
-  if(slowLevel===1)grade.uniforms.uBlur.value=0;
-  else if(slowLevel===2){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}pixelRatio=Math.min(pixelRatio,1.25);resize();}
-  else if(slowLevel===3){pixelRatio=Math.min(pixelRatio,1);resize();}
-  else if(slowLevel===4)bloom.enabled=false;
+  if(avg<.03||slowLevel>3)return;slowLevel++;
+  if(slowLevel===1){sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}pixelRatio=Math.min(pixelRatio,1.25);resize();}
+  else if(slowLevel===2){pixelRatio=Math.min(pixelRatio,1);resize();}
+  else if(slowLevel===3)bloom.enabled=false;
   else{pixelRatio=.75;resize();}}
 
 const ZERO=new THREE.Matrix4().makeScale(0,0,0);
@@ -369,7 +359,7 @@ function waterMaterial(pond){return new THREE.ShaderMaterial({uniforms:U,defines
     float F=.03+.97*pow(1.-max(dot(N,V),0.),4.);
     float day=mix(1.,.10,uNight);
     vec3 deep=S(.10,.30,.36),shal=S(.36,.55,.47);
-    vec3 c=mix(shal,deep,smoothstep(.02,.36,dep))*(.45+.55*max(uLight.y,0.))*day*1.15*cloudShade();
+    vec3 c=mix(shal,deep,smoothstep(.02,.36,dep))*(.45+.55*max(uLight.y,0.))*day*1.15;
     c=mix(c,skyCol(R),clamp(F*1.25+.07,0.,1.));
     float sp=max(dot(R,uLight),0.);c+=uSunC*(pow(sp,500.)*9.+pow(sp,60.)*.35)*(1.-uNight*.75);
     #ifndef POND
@@ -984,7 +974,7 @@ function frameUpdate(dt){
   const y=yearAt(simT),span=Math.max(1.2,ypsAt(Math.min(simT,TOTAL-2.01))*.7);
   if(y!==lastY){updateBuildings(y,span);updateTrees(y,span);updatePonds(y,span);updateRoads(y);updateLandmarks(y,span);updateHUD(y);lastY=y;U.uYear.value=y;U.uFields.value=smooth(650,1500,y)*.75+.25;}
   if(!CALM||playing)time+=dt;U.uTime.value=time;updateLife(y,dt,time);
-  {const wq=LIGHTS[lightMode][1]===null?qAuto(simT):LIGHTS[lightMode][1];lightQ=Math.abs(wq-lightQ)<.001?wq:lerp(lightQ,wq,1-Math.exp(-dt*2.2));applyLook(lightQ);grade.uniforms.uExp.value=exposure;grade.uniforms.uT.value=time%10;}
+  {const wq=lightMode;lightQ=Math.abs(wq-lightQ)<.001?wq:lerp(lightQ,wq,1-Math.exp(-dt*2.2));applyLook(lightQ);grade.uniforms.uExp.value=exposure;grade.uniforms.uT.value=time%10;}
   if(ringT>=0){ringT+=dt*.45;ring.visible=ringT<1.5;ring.material.uniforms.uK.value=ringT;ring.scale.setScalar(4.5);if(ringT>=1.5)ringT=-1;}
   if(playing)while(nextEv<EV.length&&EV[nextEv].y<=y){showCaption(EV[nextEv]);nextEv++;}
   // camera
@@ -1023,7 +1013,7 @@ $('scrub').addEventListener('input',e=>{simT=+e.target.value;resetEvents();$('ca
 document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',x===b));});
 $('camBtn').onclick=()=>{autoCam=!autoCam;$('camBtn').classList.toggle('on',autoCam);
   if(autoCam){const d=camera.position.clone().sub(controls.target);dist=d.length();el=clamp(Math.asin(d.y/dist),.25,1.2);az=Math.atan2(d.x,d.z);target.copy(controls.target);}};
-$('lightBtn').onclick=()=>{lightMode=(lightMode+1)%LIGHTS.length;$('lightTxt').textContent=LIGHTS[lightMode][0];$('lightBtn').classList.toggle('on',lightMode===0);};
+document.querySelectorAll('#light button').forEach(b=>b.onclick=()=>{lightMode=+b.dataset.l;document.querySelectorAll('#light button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b);});});
 $('lblBtn').onclick=()=>$('lblBtn').classList.toggle('on');
 $('infoBtn').onclick=()=>{$('info').style.display='grid';};
 $('infoClose').onclick=()=>{$('info').style.display='none';};
@@ -1039,7 +1029,7 @@ function boot(){
   const sb=$('startBtn');sb.disabled=false;sb.textContent='▶  Play';
   sb.onclick=()=>{$('intro').style.display='none';document.body.classList.remove('pre');hudBox=null;setPlaying(true);};
   window.__cumilla={lots:lots.length,trees:trees.length,ponds:ponds.length,seek:s=>{simT=s;$('scrub').value=s;resetEvents();},yearAt};
-  if(QS.has('still'))window.__cumilla.shot=o=>{autoCam=false;simT=o.s;$('scrub').value=o.s;lightMode=o.light||0;frameUpdate(.05);lightQ=LIGHTS[lightMode][1]===null?qAuto(simT):LIGHTS[lightMode][1];
+  if(QS.has('still'))window.__cumilla.shot=o=>{autoCam=false;simT=o.s;$('scrub').value=o.s;lightMode=o.light||0;frameUpdate(.05);lightQ=lightMode;
     const e=o.el||.4,d=o.dist||30,A=o.az||.75;controls.target.set(o.x===undefined?CEN.x-1:o.x,0,o.z===undefined?CEN.z-1.5:o.z);camera.position.set(controls.target.x+d*Math.cos(e)*Math.sin(A),d*Math.sin(e),controls.target.z+d*Math.cos(e)*Math.cos(A));frameUpdate(.016);composer.render();return renderer.info.render;};
 }
 setTimeout(()=>{try{boot();window.__started=true;}catch(e){console.error(e);window.__fail("Sorry, this browser can't show the 3D map");}},30);
